@@ -15,3 +15,4 @@ Deply script: deploy.sh
 * [HIG] See the full high score list, with dates
 * [LNK] Link preview and favicon and all that
 * [MOD] Font size and spacing and such to look less 2010
+* [DIZ] Fix the 0/0 bug when both player and opening pick zero-width intervals
