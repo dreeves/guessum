@@ -1,15 +1,16 @@
 <?php
 
-$base_url = 'http://guessum.yootles.com';
+$base_url = 'https://guessum.yootl.es';
 
 # database credentials
 $db_user = 'guessum_user';
 $db_pass = 'guessum_pass';
 
-# FB params
-$fb_apikey = 'FB_APIKEY';
-$fb_secret = 'FB_SECRET_KEY';
-$fb_appid = 'FB_APP_ID';
+# Google OAuth client, from console.cloud.google.com (APIs & Services > Credentials):
+# a "Web application" client whose authorized redirect URIs include
+# $base_url/oauth2callback.php
+$google_client_id = 'GOOGLE_CLIENT_ID';
+$google_client_secret = 'GOOGLE_CLIENT_SECRET';
 
 # time limit per question, in seconds
 $question_time_limit = 60;

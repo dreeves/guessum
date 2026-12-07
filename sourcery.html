@@ -1,0 +1,719 @@
+<!doctype html>
+<!-- Fasciculus hic a sourcery generatus est, numquam manu scriptus.
+     Memoria dialogi in tabulis iuxta positis (sourcery.LOGIN.jsonl)
+     servatur, ex quibus generatio proxima eum denuo reddit atque
+     superscribit. Noli emendare. -->
+<html lang="und">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='14' font-size='14'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E">
+<meta name="description" content="2 prompts · 2026-12-07 · +697 −138">
+<meta property="og:title" content="guessum">
+<meta property="og:description" content="2 prompts · 2026-12-07 · +697 −138">
+<title>guessum</title>
+<style>
+/* Beeminder hive: honey paper, goldenrod
+   accents throughout. The goldenrod is darkened for text contrast;
+   the stripe gets the full #FFB300. One palette: the page reads the same
+   whatever theme the viewer's system asks for (a second palette would be
+   a branch). */
+:root {
+  --bg: #fbf4e2;
+  --ink: #1c1508;
+  /* The quiet inks, for text beside the human's: muted reads at 6.54:1 on
+     the page, accent at 4.66:1 and faint at 4.57:1, where the human's ink
+     reads at 16.50:1. */
+  --muted: #655630;
+  --faint: #7d6e46;
+  --line: #e8dcbd;
+  --accent: #8f6700;
+  --stripe: #ffb300;
+  /* Diffstat mark pair, teal for added and red for deleted, validated
+     against the page surface (CVD-simulated ΔE >= 10, contrast >= 3:1;
+     a plain green fails deutan/protan separation against these reds). */
+  --diff-add: #00785a;
+  --diff-del: #cf222e;
+  /* Provider identity quartet for the exchange edge stripe and meta-line
+     chip, validated against the page surface: within the quartet
+     the worst CVD-simulated pair is 8.7 (inside the
+     original trio; the olive's own worst pair is 11.7), normal-vision
+     ΔE >= 16.9, contrast >= 3:1. Against the diffstat pair the olive sits
+     6.3 under simulation — the 6–8 band that is legal only with
+     secondary encoding, which these marks have: a different mark class, and
+     the agent's name beside every chip. Identity never rides on color
+     alone. */
+  --claude: #b02777;
+  --codex: #076f9e;
+  --copilot: #6a2fc2;
+  --antigravity: #656902;
+  --measure: 44rem;
+  --gutter: 3rem;
+  /* The prompts' type size: 17px on a narrow phone, growing with the
+     window to 19px, which it reaches at 830px and keeps. */
+  --prompt-size: clamp(1.0625rem, .98rem + .4vw, 1.1875rem);
+  --serif: "Iowan Old Style", Charter, Georgia, "Times New Roman", serif;
+  /* system-ui is the one name for the system's own face that every
+     browser knows; Chrome knows neither ui-sans-serif nor
+     -apple-system. */
+  --sans: system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  border-top: 4px solid var(--stripe);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+/* The text column, centered. Its left margin, the gutter the prompts'
+   numbers hang in, never closes up under --gutter: room, on a phone, for
+   four digits beside the rail. Its right margin grows with the window. */
+main {
+  width: min(calc(100% - var(--gutter) - max(1.25rem, 4%)), var(--measure));
+  margin: 0 auto 0 max(var(--gutter), calc((100% - var(--measure)) / 2));
+  padding: 4rem 0 8rem;
+}
+.generator {
+  margin: 0 0 .9rem;
+  font-family: var(--sans);
+  font-size: .75rem;
+  color: var(--faint);
+}
+.generator a { color: inherit; text-decoration: none; }
+.generator a:hover { color: var(--accent); text-decoration: underline; }
+h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.deck, .repo-path {
+  margin: .7rem 0 0;
+  color: var(--muted);
+  font-variant-numeric: oldstyle-nums;
+}
+.repo-path { margin-top: 0; overflow-wrap: anywhere; }
+.repo-path a { color: inherit; text-decoration: none; }
+.repo-path a:hover { color: var(--accent); text-decoration: underline; }
+.controls {
+  margin: .6rem 0 0;
+  font-family: var(--sans);
+  font-size: .75rem;
+  color: var(--faint);
+}
+.controls a { color: var(--muted); text-decoration: none; }
+.controls a:hover { color: var(--accent); text-decoration: underline; }
+/* Minimap: the dialog at a glance, added lines above the midline and
+   deleted below, one clickable sliver per prompt. */
+.minimap { display: block; height: 48px; margin: 1.6rem 0 0; }
+.minimap .hit { fill: transparent; }
+.minimap .add { fill: var(--diff-add); }
+.minimap .del { fill: var(--diff-del); }
+.minimap .nil { fill: var(--line); }
+.minimap a:hover .hit { fill: color-mix(in srgb, var(--accent) 20%, transparent); }
+/* The reading-progress rail, the device Asterisk magazine runs down its
+   left margin, at a quarter of its size: a goldenrod column — the top stripe's
+   vertical sibling — fixed to the viewport's left edge, its height the
+   fraction of the page scrolled past, invisible until the reader has
+   actually set off (the script adds .show past 300px of scroll). One tick
+   per day header hangs on the same percent scale, so the bar's tip touches
+   a day's tick at the exact moment that day reaches the top of the
+   viewport; a tick's label appears on hover and clicking it jumps to the
+   day. The bar's width cedes continuously as the viewport narrows toward
+   the numbers in the gutter, down to the top stripe's, and the marks show
+   on wide screens alone (see the one width condition, below). A tick is
+   drawn 12px wide, in the human's ink
+   thinned, so that the many days of a long dialog do not read as a
+   barcode; its box, the pointer's target, is Asterisk's own 46px. Nothing
+   else of a mark catches the pointer: the label, which stands just past
+   the tick as drawn, lies invisible over the gutter. */
+#progress .progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: clamp(4px, calc((100vw - var(--measure)) / 2 - 54px), 8px);
+  height: 0;
+  opacity: 0;
+  background: var(--stripe);
+  transition: opacity .1s linear;
+  z-index: 10;
+}
+#progress .daymark {
+  position: fixed;
+  left: 0;
+  z-index: 11;
+  display: none;
+  margin-top: -12px;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transform: translateX(-100%);
+  transition: transform .2s ease;
+  pointer-events: none;
+}
+#progress .tick {
+  pointer-events: auto;
+  width: 46px;
+  height: 12px;
+  background: linear-gradient(color-mix(in srgb, var(--ink) 38%, transparent) 0 0) 0 100% / 12px 1px no-repeat;
+}
+#progress .text {
+  margin-left: calc(12px - 46px + .5rem);
+  padding: .1rem .4rem;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+  background: var(--bg);
+  opacity: 0;
+  transition: opacity .2s ease-in;
+}
+#progress .daymark:hover .text { opacity: 1; }
+#progress.show .progress-bar { opacity: 1; }
+#progress.show .daymark { transform: none; }
+::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+/* The exchange whose number or time was followed: a honey wash off its
+   stripe, and nothing that would move it. */
+.exchange:target { background: linear-gradient(to right, color-mix(in srgb, var(--stripe) 22%, var(--bg)), var(--bg)); }
+/* The clock. Every time and date on the page is written in UTC, so the
+   file reads the same whoever runs sourcery, and each day header names
+   that zone at the far end of its rule (the script swaps in the viewer's
+   own zone, see JS): the agent name's ink at regular weight, quieter than
+   the date but never as faint as the meta line, since it is there to
+   stop a misreading. */
+.day {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 4.2rem 0 0;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--stripe) 60%, var(--bg));
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: .75rem;
+  font-weight: 400;
+}
+/* The date itself is set as the prompts are, in their serif and at their
+   size, told from them by its ink. */
+.day time { font-family: var(--serif); font-size: var(--prompt-size); font-variant-numeric: oldstyle-nums; }
+.day .zone { color: var(--muted); font-weight: 400; }
+.exchange { margin: 2.4rem 0 0; border-left: 2px solid var(--provider); padding-left: 1rem; scroll-margin-top: 1.6rem; }
+.day + .exchange { margin-top: 1.5rem; }
+.exchange.claude { --provider: var(--claude); }
+.exchange.codex { --provider: var(--codex); }
+.exchange.copilot { --provider: var(--copilot); }
+.exchange.antigravity { --provider: var(--antigravity); }
+.exchange.claudeai { --provider: var(--claude); }
+.exchange.codebuff { --provider: var(--claude); }
+/* The exchange's header: the prompt's number, hung in the gutter; the
+   speaker label — the human's display name
+   set above their turn, the way a play script or an interview transcript
+   names whoever speaks next — and across from it, on the label's
+   baseline, the prompt's time. The label is in the human's own serif, its
+   lowercase as small capitals and any capitals kept full size (the
+   name is data, so its case must survive), in the agent name's ink;
+   the meta line no longer repeats the name. */
+.exchange > header {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.1rem;
+}
+.speaker {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9375rem;
+  font-variant-caps: small-caps;
+  letter-spacing: .06em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+/* The prompt's time, the exchange's permalink, closes the header row,
+   never squeezed by a long label, set as the meta line is so it stays as
+   quiet beside the label as it was in that line. */
+.exchange > header a.anchor {
+  flex: none;
+  color: var(--faint);
+  font-family: var(--sans);
+  font-size: .75rem;
+  line-height: round(1.6em, 1px);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.exchange > header a.anchor:hover { text-decoration: underline; }
+/* The prompt's number, the permalink too, hangs in the gutter like a
+   verse's: its right edge the same distance from the stripe whatever its
+   digits, and set to match the label beside it, at its size and on its
+   baseline, in the old-style figures that go with small capitals. */
+.exchange > header a.number {
+  position: absolute;
+  right: calc(100% + 1rem + 2px + .55rem);
+  font-family: var(--serif);
+  font-size: .9375rem;
+  line-height: 1.5;
+  font-variant-numeric: oldstyle-nums tabular-nums;
+}
+/* The prompt's diffstat closes the meta line, with the agent's other
+   numbers, never squeezed by the items before it. Numbers
+   wear the metadata ink; polarity lives in the blocks (and in the signs and
+   the fixed added-first order). */
+.diffstat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.diffstat .blocks { display: inline-flex; gap: 2px; }
+.diffstat .blocks span { width: 7px; height: 7px; border-radius: 2px; }
+.diffstat .add { background: var(--diff-add); }
+.diffstat .del { background: var(--diff-del); }
+.diffstat .nil { background: var(--line); }
+pre.prompt {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  tab-size: 4;
+  font: inherit;
+  font-size: var(--prompt-size);
+  line-height: round(1.62em, 1px);
+}
+/* A paste its agent wrapped (see CLAUDE_PASTE) is set as the words around
+   it are, since it may be the human's own words composed elsewhere. What
+   tells it is a hairline, midway between the stripe and the words, which
+   it does not move. */
+.pasted {
+  display: block;
+  margin-left: -.5rem;
+  padding-left: calc(.5rem - 1px);
+  border-left: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg));
+}
+.attachments {
+  margin-top: .75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.attachments img {
+  max-width: 100%;
+  max-height: 20rem;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+}
+details { margin: .5rem 0 0; }
+/* The meta line: the agent's line under the prompt, and the reply's
+   toggle. It spans the column and holds no link, so a click anywhere on
+   it does the one thing. It is set at 12px, the least any text here is
+   set at, and untracked. */
+summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .6rem;
+  padding-left: calc(14px + 1.2rem);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  color: var(--faint);
+  font-family: var(--sans);
+  font-size: .75rem;
+  line-height: round(1.6em, 1px);
+  font-variant-numeric: tabular-nums;
+}
+summary::-webkit-details-marker { display: none; }
+/* Every toggle's triangle, drawn rather than typed, so that it is the
+   same in every browser: the chip's height, on the text's baseline. It is
+   drawn back over the line's padding, which is what it and the chip
+   take, so a row the meta line wraps to starts under the agent's name. */
+summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 8px;
+  margin-left: calc(-14px - 1.2rem);
+  background: var(--faint);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transition: transform .12s ease;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+summary:hover { color: var(--muted); }
+/* The agent's numbers, the working time then the diffstat, sit at the far
+   end of the meta line: what stands before them takes the free space on
+   its right. Wrapped, they start the next row. */
+summary > :not(.elapsed):has(+ :is(.elapsed, .diffstat)) { margin-right: auto; }
+/* The agent's marks in the meta line: a small square chip wearing the
+   provider color (the same hue as the edge stripe) and the agent's name a
+   step louder than the rest of the line — promoted ink, never the mark
+   color, so the reading survives any color deficiency. */
+.chip { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--provider); }
+.agent { color: var(--muted); font-weight: 600; }
+/* The session's title, quoted so it reads as a name. */
+.title::before { content: "“"; }
+.title::after { content: "”"; }
+/* INVIOLABLE: machine-generated prose renders only inside a .machine
+   container, in a style all its own: a "slip", a box one tint step off
+   the page with a hairline frame, set in monospace and green ink, never
+   mistakable for the
+   human's serif. The containers are .reply (agent replies) and .ballot
+   (multiple-choice questions the agent posed and the option labels it
+   wrote, including the ones the human picked). Both are closed
+   disclosures: .reply hides behind the meta line, and .ballot is a
+   disclosure of its own, a slip showing the first line of its question
+   until opened.
+   The slip is quiet on purpose: against the page it is 1.05:1, so no
+   machine container is a dark mass, and the human's ink on the page
+   (16.50:1) outdoes every ink here, so typed words are the darkest text.
+   On the slip the ink reads at 7.53:1; the bright ink, for links and the
+   human's pick, at 9.03:1; the dim ink, for ballot questions, unpicked
+   options and quotations, at 5.15:1. Code sits on a deeper tint of the
+   slip, where the ink reads at 6.63:1. */
+.machine {
+  --m-bg: #f3f0dc;
+  --m-ink: #14572e;
+  --m-bright: #0f4a26;
+  --m-dim: #3f6e50;
+  --m-line: #b4c8ac;
+  --m-code: #e4e3c9;
+  font-family: var(--mono);
+  background: var(--m-bg);
+  color: var(--m-ink);
+  border: 1px solid var(--m-line);
+}
+.ballot {
+  margin: .9rem 0 .5rem;
+  padding: round(.45rem, 1px) .75rem;
+  border-radius: .3rem;
+  font-size: .8rem;
+  line-height: round(1.6em, 1px);
+  overflow-wrap: anywhere;
+}
+/* The ballot's toggle is its question, set as the slip is and not as the
+   meta line. The question is the toggle's one part beside the triangle
+   and may shrink under its text's width, so a closed ballot shows the
+   question's first line, cut with an ellipsis; open, the question reads
+   whole, line breaks kept, above the options. */
+.ballot > summary { font: inherit; user-select: text; }
+.ballot[open] > summary { margin-bottom: .35rem; }
+.ballot-question {
+  flex: 1;
+  min-width: 0;
+  color: var(--m-dim);
+  white-space: pre-wrap;
+}
+.ballot:not([open]) .ballot-question { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ballot .option { color: var(--m-dim); }
+/* The human's pick: its check mark and its weight tell it from the other
+   options; the two inks are too close (1.75:1) to carry that alone. */
+.ballot .option.picked { color: var(--m-bright); font-weight: 600; }
+.exchange > header + .ballot { margin-top: .3rem; }
+.reply {
+  margin-top: .8rem;
+  padding: 1rem 1.15rem;
+  border-radius: .35rem;
+  font-size: .82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.reply > :first-child { margin-top: 0; }
+.reply > :last-child { margin-bottom: 0; }
+.reply p { margin: .8rem 0; }
+.reply h2, .reply h3, .reply h4, .reply h5, .reply h6 {
+  margin: 1.3rem 0 .55rem;
+  line-height: 1.25;
+}
+.reply h2 { font-size: 1.05rem; }
+.reply h3, .reply h4, .reply h5, .reply h6 { font-size: .95rem; }
+.reply ul, .reply ol { margin: .45rem 0; padding-left: 1.4rem; }
+.reply li + li { margin-top: .25rem; }
+.reply blockquote {
+  margin: .9rem 0;
+  padding-left: .9rem;
+  border-left: 2px solid var(--m-line);
+  color: var(--m-dim);
+}
+/* A table wider than its slip scrolls in it, as code does. The leave to
+   break a word anywhere stops here: under it a narrow column beside a wide
+   one is set a letter a line. */
+.reply table {
+  display: block;
+  margin: .9rem 0;
+  overflow-x: auto;
+  overflow-wrap: break-word;
+  border-collapse: collapse;
+}
+.reply th, .reply td {
+  padding: .3rem 1.2rem .3rem 0;
+  border-bottom: 1px solid var(--m-line);
+  text-align: left;
+  vertical-align: top;
+}
+.reply code { font-family: inherit; font-size: .95em; }
+.reply :not(pre) > code {
+  padding: .05em .25em;
+  border-radius: .25rem;
+  background: var(--m-code);
+}
+.reply pre.code {
+  margin: .9rem 0;
+  padding: .9rem 1rem;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: inherit;
+  border-radius: .3rem;
+  background: var(--m-code);
+}
+.reply a { color: var(--m-bright); }
+.reply.empty { font-style: italic; color: var(--m-dim); }
+/* The one width condition. On a screen at least 54rem wide, the gutter
+   widens, with the window, to hold the header (8rem, its 1.6rem gap)
+   beside the rail's day ticks, the column ceding what the window lacks
+   and, past that,
+   keeping its place or, where the window has room, its center. The header
+   leaves the column and hangs to its left, the way a play script sets
+   the speaker's name beside the speech: the label on the prompt's first
+   line (it takes the prompt's line height), the time under it. A
+   narrower screen, and print, keep the header as the row above the
+   prompt. */
+@media screen and (min-width: 54rem) {
+  main { --gutter: clamp(11rem, 20%, 12.5rem); }
+  #progress .daymark { display: flex; }
+  .exchange { position: relative; }
+  .exchange > header {
+    position: absolute;
+    right: calc(100% + 1.6rem);
+    width: 8rem;
+    margin: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+  .speaker { line-height: round(1.62em, 1px); text-align: right; }
+  /* The number keeps its place beside the stripe, outside the header's
+     box; the label and the time make room for it, and stand down so that
+     the label is on the prompt's baseline. */
+  .exchange > header { padding: round(.3rem, 1px) 1.75rem 0 0; }
+  .exchange > header a.number { right: calc(.55rem + 2px - 1.6rem); line-height: round(1.62em, 1px); }
+  /* The time is on the baseline of the prompt's second line, or of the
+     meta line under a prompt of one line. Each height and space that sets
+     one of these lines beside another is rounded to a whole pixel, which
+     is where a browser draws a line of text, so that they are drawn as
+     evenly as they are set. */
+  .speaker + .anchor { margin-top: round(.6rem, 1px); }
+}
+@media print {
+  /* Left to itself a browser prints no background, so no chip and no
+     diffstat square, and darkens what is pale, so that faint is no
+     longer fainter than muted. */
+  :root { --bg: white; --ink: black; --faint: #777; --muted: #555; --line: #bbb; print-color-adjust: exact; }
+  #progress { display: none; }
+  main { width: auto; margin: 0 0 0 var(--gutter); padding: 0; }
+  .day { break-after: avoid; }
+  .exchange { break-inside: avoid; }
+  details > .reply { display: block !important; }
+  summary { padding-left: 0; }
+  summary::before { content: none; }
+}
+</style>
+</head>
+<body>
+<div id="progress">
+<div class="progress-bar" aria-hidden="true"></div>
+<nav class="daymarks" aria-label="Index dierum">
+<a class="daymark" href="#d2026-12-07"><span class="tick"></span><span class="text">2026-12-07 Monday</span></a>
+</nav>
+</div>
+<main>
+<header class="masthead">
+  <p class="generator"><a href="https://github.com/beeminder/sourcery">generated by sourcery</a></p>
+  <h1>guessum</h1>
+  <p class="deck">2 prompts · <span class="range"><time datetime="2026-12-07">2026-12-07</time></span> · +697 −138</p>
+  <p class="repo-path"><a href="https://github.com/dreeves/guessum">github.com/dreeves/guessum</a></p>
+  <svg class="minimap" viewBox="0 0 6 64" preserveAspectRatio="none" style="width:min(100%, 12px)" aria-label="Tabula dialogi, rogatio post rogationem"><a href="#p1"><title>01:41 +630 −132</title><rect class="hit" x="0" y="0" width="3" height="64"/><rect class="add" x="0" y="2" width="2" height="30"/><rect class="del" x="0" y="32" width="2" height="13.7"/></a><a href="#p2"><title>02:49 +67 −6</title><rect class="hit" x="3" y="0" width="3" height="64"/><rect class="add" x="3" y="22.2" width="2" height="9.8"/><rect class="del" x="3" y="32" width="2" height="2.9"/></a></svg>
+  <p class="controls"><a href="#" data-omnia="open">expand all</a> · <a href="#" data-omnia="close">collapse all</a></p>
+</header>
+<h2 class="day" id="d2026-12-07"><time datetime="2026-12-07">2026-12-07 Monday</time> <span class="zone">UTC</span></h2>
+<article class="exchange claude" id="p1" data-login="dreeves">
+<header><a class="anchor number" href="#p1">1</a>
+<p class="speaker">dreev</p>
+<a class="anchor" href="#p1" title="2026-12-07 Monday 01:41:24 UTC"><time datetime="2026-12-07T01:41:24.676000+00:00">01:41</time></a></header>
+<pre class="prompt">can we get this working again? let's drop the facebook oauth part unless that's easy to resurrect. google oauth and/or github would be fine</pre>
+<details>
+<summary><span class="chip"></span> <span class="agent">Claude Code</span> <span class="model">claude-opus-5-5</span> <span class="effort">(max)</span> <span class="elapsed">thought for 29m43s · 58m48s wall-clock time</span> <span class="diffstat">+630 −132 <span class="blocks" aria-hidden="true"><span class="add"></span><span class="add"></span><span class="add"></span><span class="add"></span><span class="del"></span></span></span></summary>
+<div class="reply machine"><p>Now the throwaway qual environment: fixtures, a qual-only config, PHP settings, Dockerfile, and compose file.</p>
+<p>The web healthcheck should only test that the server is listening, not app health, so it&#x27;ll fetch a static file.</p>
+<p>YAML parses the <code>? 1 : 0</code> inside the unquoted healthcheck string as a mapping; switching to exec-list form.</p>
+<p>Now the quals themselves.</p>
+<p>The harness shouldn&#x27;t depend on app functions other than the ones under test (in the red phase <code>insist</code> doesn&#x27;t exist yet), and a doc comment refers to a parameter that isn&#x27;t one. Fixing both.</p>
+<p>Images are still pulling. Meanwhile, checking a couple of PHP 8.5 facts on the host that bear on the legacy code.</p>
+<p>The pull task will notify on completion, and <code>docker compose</code> pulls whatever is still missing anyway, so the red run can start now in the background.</p>
+<p>The repo is bind-mounted live into the container, so app files stay untouched until the red run finishes.</p>
+<p>Now updating the remaining <code>logged_out()</code> callers to the new helpers, so failures show what question.php actually returned.</p>
+<p>Linting the qual files under both PHP versions before implementing.</p>
+<p>Implementing now, starting with the library: Facebook code out; <code>insist</code>, <code>get_user</code>, <code>login_user</code>, and <code>fetch_json</code> in.</p>
+<p>Now the two new pages: <code>login.php</code> starts the OAuth flow, <code>oauth2callback.php</code> finishes it.</p>
+<p>Now <code>index.php</code>: drop the Facebook SDK and namespace, swap the button, and change the one word in the human-written login sentence, flagged with a TODO.</p>
+<p>Renaming <code>fb_get_user()</code> to <code>get_user()</code> in the six pages that call it, then deleting the Facebook code and its now-dead dependents.</p>
+<p>README.md shows as modified, but nothing in this session touched it, so the user may have been editing it. Checking the diff (read-only) so it doesn&#x27;t get clobbered.</p>
+<p>That&#x27;s the user&#x27;s own uncommitted line (&quot;Hosted at…&quot;), present before this session&#x27;s edits. It stays exactly as is. Now <code>config.sample.php</code>.</p>
+<p>Linting all app PHP under both versions, then the first green attempt.</p>
+<p>That file list included deleted files still in git&#x27;s index. Stopping it and re-linting only files that exist.</p>
+<p>Something in the 7.4 lint hangs. Stopping it and finding out what.</p>
+<p><code>docker info</code> answers but <code>docker run</code> hangs even for <code>php -v</code>. Looking for stray processes or leftovers from the killed runs.</p>
+<p>Docker Desktop&#x27;s engine is wedged (API calls hang; no containers running). Restarting Docker Desktop, which is safe with nothing running, then waiting until <code>docker run</code> works again.</p>
+<p>Docker is back. Re-running the PHP 7.4 lint, with a timeout guard this time.</p>
+<p>All files lint clean under 7.4 and 8.5. First green attempt:</p>
+<p>Now the quals&#x27; crash check: crashing (an uncaught exception) is the spec, and the 500 status is how production shows it.</p>
+<p>All 43 quals pass under both PHP 7.4 and 8.5. Reviewing the full diff before writing up.</p>
+<p>All 43 quals pass under both PHP 7.4 and PHP 8.5. Facebook login is gone and Google OAuth replaces it. Nothing has been deployed. The one part that couldn&#x27;t be tested is the actual exchange with Google, which needs real credentials.</p>
+<p>The quals cover logging in, a full 11-question session, the summary page, the leaderboard and the &quot;out of questions&quot; path. Run them with <a href="quals/run.sh">quals/run.sh</a>, which needs Docker; each run uses a throwaway MySQL and PHP setup. PHP 7.4 is a guess at what the server runs, based on its Apache version.</p>
+<p><strong>What changed</strong></p>
+<ul style="margin-left: 0ch"><li><a href="login.php">login.php</a> sends the visitor to Google. <a href="oauth2callback.php">oauth2callback.php</a> checks the anti-CSRF token, gets the user&#x27;s Google id and name, and calls <code>login_user()</code> in <a href="guessum_lib.php">guessum_lib.php</a>. It uses no libraries.</li><li><code>fb_get_user()</code> became <code>get_user()</code>, which just reads the session. User rows are now created at login.</li><li>New user ids look like <code>google:&lt;id&gt;</code>. Old Facebook accounts can&#x27;t log in any more, but their scores stay on the all-time leaderboard.</li><li>The Facebook SDKs are deleted, along with <code>jsonwrapper/</code> (only the 2010 Facebook library used it) and the unused <code>scripts/calplot_old.js.php</code>.</li><li><a href="schema.sql">schema.sql</a> is new: the 2010 schema from <code>~/lab/calibration</code>, minus its <code>DROP TABLE</code> lines.</li></ul>
+<p><strong>Older bugs the quals turned up, now fixed</strong></p>
+<ul style="margin-left: 0ch"><li>Since 2017, the &quot;Source:&quot; hover on answers has shown &quot;Array&quot;.</li><li>On PHP 8.1 and later, calibration silently stopped updating, so the advice and plots never moved off their starting values. Production is unaffected if it really is on 7.4.</li><li>Three PHP 8 deprecation warnings, which also broke redirects when shown on the page.</li><li>Google accounts can lack a last name, so the leaderboard now shows &quot;bob&quot; instead of &quot;bob .&quot;.</li></ul>
+<p><strong>To make the live site work</strong></p>
+<ol style="margin-left: 0ch"><li value="1">In the Google Cloud console, create a &quot;Web application&quot; OAuth client with redirect URI <code>https://guessum.yootl.es/oauth2callback.php</code>. Set the consent screen to External and publish it, or only listed test users can log in. The app only asks for <code>openid profile</code>, which shouldn&#x27;t need Google&#x27;s app review.</li><li value="2">In the server&#x27;s <code>config.php</code>:</li></ol>
+<ul style="margin-left: 3ch"><li>Set <code>$base_url = &#x27;https://guessum.yootl.es&#x27;;</code>. The live site&#x27;s redirects suggest it&#x27;s still <code>http://guessum.yootles.com</code>, and it has to match the address people use or login will fail.</li><li>Add <code>$google_client_id</code> and <code>$google_client_secret</code>.</li></ul>
+<ol style="margin-left: 0ch"><li value="3">Deploy the changed files and remove the deleted ones. Deploying <code>quals/</code> too is harmless.</li></ol>
+<p>To try it locally without Google, run <code>PHP_VERSION=8.5 docker compose -f quals/compose.yml up</code>. Then open <code>localhost:8000/quals/fake_login.php?sub=1&amp;given_name=Test</code>, then <code>localhost:8000/question.php</code>. Nothing has been looked at in a browser, including the new Start Playing button.</p>
+<p><strong>Decisions for you</strong></p>
+<ol style="margin-left: 0ch"><li value="1">Cancelling on Google&#x27;s consent screen gives a bare error page, in the fail-loudly spirit. Sending people back to the home page instead would take one if-statement.</li><li value="2">Names now update from Google at every login. The Facebook version kept the name from signup.</li><li value="3">The only copy change is &quot;Facebook&quot; → &quot;Google&quot; in &quot;Log in via Google to start playing.&quot; It has a TODO comment.</li><li value="4">New names to confirm: <code>insist()</code>, <code>get_user()</code>, <code>login_user()</code>, <code>fetch_json()</code>, <code>login.php</code>, <code>oauth2callback.php</code>, and user ids of the form <code>google:&lt;id&gt;</code>.</li></ol>
+<p>Docker Desktop hung partway through, with no containers running, and was restarted.</p></div>
+</details>
+</article>
+<article class="exchange claude" id="p2" data-login="dreeves">
+<header><a class="anchor number" href="#p2">2</a>
+<p class="speaker">dreev</p>
+<a class="anchor" href="#p2" title="2026-12-07 Monday 02:49:51 UTC"><time datetime="2026-12-07T02:49:51.026000+00:00">02:49</time></a></header>
+<pre class="prompt">1. sure
+2. no preference there
+3. good
+4. ok
+
+can we make a deploy script? and walk me through what you need from me</pre>
+<details>
+<summary><span class="chip"></span> <span class="agent">Claude Code</span> <span class="model">claude-opus-5-5</span> <span class="effort">(max)</span> <span class="elapsed">thought for 15m24s · 16m58s wall-clock time</span> <span class="diffstat">+67 −6 <span class="blocks" aria-hidden="true"><span class="add"></span><span class="add"></span><span class="add"></span><span class="add"></span><span class="del"></span></span></span></summary>
+<div class="reply machine"><p>Reading &quot;1. sure&quot; as &quot;yes, send people who cancel on Google&#x27;s consent screen back to the home page&quot;, not &quot;keep the error page&quot;. That gets implemented with its qual updated, and the TODO on the approved copy comes out. For the deploy script, the server layout matters first: whether SSH access already exists from here, and how the site is set up. Checking SSH host aliases and how the two domains behave.</p>
+<p>Updating the quals. The decline qual&#x27;s spec changes as approved, a new qual checks that other Google errors still crash, and the button qual now visits via a different host name.</p>
+<p>Running the full quals on both PHP versions for the code changes, before testing the deploy script.</p>
+<p>45 quals × 2 versions, all passing. Before testing <code>deploy.sh</code>, checking which rsync this Mac has. Recent macOS ships <code>openrsync</code>, which lacks some rsync flags.</p>
+<p>openrsync handles all the flags <code>deploy.sh</code> uses. Before testing, checking which tools the smoke check depends on and whether a real Google <code>sub</code> fits in the <code>users.id</code> column.</p>
+<p>The git-guard hook blocks <code>git clone</code>, even into scratch, so no scratch commit can hold the new code. Reading the hook to see exactly what it allows.</p>
+<p>I wrote <a href="deploy.sh">deploy.sh</a>, and tests show it behaves correctly, though it hasn&#x27;t been run against the real server yet. It deploys the latest commit, not the working tree, and refuses to run while there are uncommitted changes to tracked files. Each run does three things:</p>
+<ol style="margin-left: 0ch"><li value="1">Lists what would change on the server and asks <code>[y/N]</code>.</li><li value="2">Copies the files with rsync, deleting server files the repo no longer has. It never touches the server&#x27;s <code>config.php</code> and never sends <code>quals/</code>.</li><li value="3">Checks the live site: the home page must load (HTTP 200), and <code>login.php</code> must send people to Google with a client id and <code>https://guessum.yootl.es/oauth2callback.php</code> as the return address.</li></ol>
+<p><strong>Testing.</strong> My git hook blocks commits even in a scratch copy, so only the &quot;uncommitted changes&quot; refusal could be tested with the real script on the real repo. Everything else ran through a test copy that differs only in where it gets the files and where it sends them. It deployed onto a fake server folder holding the 2017 code, a server <code>config.php</code>, and a stray file. The receiving end ran GNU rsync, as the real server will.</p>
+<ul style="margin-left: 0ch"><li>Answering &quot;y&quot; left exactly the new code plus the untouched <code>config.php</code>.</li><li>Answering &quot;n&quot;, or giving no answer, changed nothing.</li><li>These failures each stopped with an error saying what was wrong: a wrong <code>$base_url</code>, missing Google settings, a wrong database password, and the server being down.</li></ul>
+<p><strong>Other changes since last time:</strong></p>
+<ul style="margin-left: 0ch"><li>I took &quot;1. sure&quot; to mean that someone who clicks Cancel on Google&#x27;s login screen goes back to the home page (<a href="oauth2callback.php#L12-L16">oauth2callback.php:12-16</a>). Any other error from Google still crashes with an error message.</li><li>The Start Playing button now goes to the full <code>$base_url/login.php</code> address (<a href="index.php#L45-L46">index.php:45-46</a>). Both domains serve the site, but Google always sends people back to <code>$base_url</code>, so a login started on guessum.yootles.com would otherwise fail.</li><li>The TODO comment above the &quot;Log in via Google&quot; text is gone.</li><li>Docker Desktop froze while the tests were running, and I quit and reopened it.</li></ul>
+<p><strong>What I need from you:</strong></p>
+<ol style="margin-left: 0ch"><li value="1"><strong>SSH access</strong> from this Mac to the server (134.122.112.26), as a user who can write to the website&#x27;s folder. Send me the <code>user@host</code>. If nobody has a key there, the DigitalOcean web console for the droplet can add this Mac&#x27;s public key. I&#x27;d then look around the server without changing anything and fill in the destination in <code>deploy.sh</code>. The checks:</li></ol>
+<ul style="margin-left: 3ch"><li>the website&#x27;s folder path;</li><li>the PHP version, and that PHP is allowed to fetch URLs (<code>allow_url_fopen</code>);</li><li>any files on the server that aren&#x27;t in the repo;</li><li>whether the live database stores user ids as text, like <a href="schema.sql">schema.sql</a> does. If it uses a number column, the new <code>google:…</code> ids would be rejected or silently cut off.</li></ul>
+<ol style="margin-left: 0ch"><li value="2"><strong>A Google OAuth client</strong>, from console.cloud.google.com:</li></ol>
+<ol style="margin-left: 3ch"><li value="1">Create a project.</li><li value="2">Under Google Auth Platform, click Get started. Name the app Guessum and pick the <strong>External</strong> audience; Internal would only let in people from your own organization.</li><li value="3">Under Clients, click Create client. Choose Web application and add <code>https://guessum.yootl.es/oauth2callback.php</code> as an authorized redirect URI. If the console asks, also add <code>yootl.es</code> under Branding → Authorized domains.</li><li value="4">Copy the client secret right away. Newer Google clients may show it only once.</li><li value="5">Under Audience, click Publish app. Until you do, only people you list as test users can log in. The app only asks for basic profile info, so Google&#x27;s app review shouldn&#x27;t be needed.</li></ol>
+<ol style="margin-left: 0ch"><li value="3"><strong>The server&#x27;s <code>config.php</code>.</strong> Please edit this yourself so the secret never passes through me. Set <code>$base_url = &#x27;https://guessum.yootl.es&#x27;;</code> and add <code>$google_client_id</code> and <code>$google_client_secret</code>, as in <a href="config.sample.php">config.sample.php</a>. Do this before the first deploy; if the settings are missing, the post-deploy check fails.</li><li value="4"><strong>Commit and push.</strong> Everything in the commit becomes publicly readable on the site. That includes AGENTS.md, and the two <code>sourcery</code> files if you commit them.</li><li value="5"><strong>Run <code>./deploy.sh</code>.</strong> In the first listing, every line starting <code>*deleting</code> should be a file the repo deleted. If anything else shows up, such as <code>.htaccess</code> or <code>.git/</code>, answer n so it can be excluded. Then try logging in with Google in a browser. That&#x27;s the one step the tests can&#x27;t cover, because they fake Google&#x27;s side.</li></ol>
+<p>Once SSH works, can I run look-only commands on the production server, to find the website folder, check the PHP settings, list the files, and see how the database stores user ids?</p></div>
+</details>
+</article>
+</main>
+<script>
+/* The clock. sourcery writes every time and date on this page in UTC, so
+   the file reads the same whoever runs it; this block re-renders each in
+   the viewer's own zone: every prompt's time and the full date and time
+   in its link's title, the day headers (regrouping
+   the prompts under the viewer's own calendar days, each header naming
+   the zone as the browser names it), the rail's day marks, the deck's
+   date range and the minimap's titles. With scripts off the page reads in
+   UTC, as written. It runs before the rail code below, which collects the
+   day marks rebuilt here. */
+{
+  const clock = new Intl.DateTimeFormat("en-US", {
+    weekday: "long", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZoneName: "short",
+  });
+  /* An instant as sourcery writes it (ISO 8601 in UTC, to the
+     microsecond), as the parts of the viewer's clock and calendar. */
+  const local = (text) => {
+    const utc = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.\d+)?\+00:00$/.exec(text);
+    // TODO: Says the text is not a UTC instant in the form sourcery writes.
+    if (!utc) throw new Error(`Instans UTC formae sourcery non est: ${text}`);
+    const [, year, month, day, hour, minute, second] = utc.map(Number);
+    const instant = Date.UTC(year, month - 1, day, hour, minute, second);
+    return Object.fromEntries(clock.formatToParts(instant).map((part) => [part.type, part.value]));
+  };
+  const days = []; // [date, header text], one per day header, in page order
+  for (const header of document.querySelectorAll("main > h2.day")) header.remove();
+  const titles = new Map(
+    [...document.querySelectorAll(".minimap a")].map((a) => [a.getAttribute("href"), a.querySelector("title")]),
+  );
+  for (const article of document.querySelectorAll("main > article.exchange")) {
+    const time = article.querySelector("header time");
+    const at = local(time.dateTime);
+    const date = `${at.year}-${at.month}-${at.day}`;
+    time.textContent = `${at.hour}:${at.minute}`;
+    time.parentElement.title = `${date} ${at.weekday} ${at.hour}:${at.minute}:${at.second} ${at.timeZoneName}`;
+    const title = titles.get(`#${article.id}`);
+    title.textContent = [time.textContent, ...title.textContent.split(" ").slice(1)].join(" ");
+    if (date !== days.at(-1)?.[0]) {
+      days.push([date, `${date} ${at.weekday}`]);
+      article.insertAdjacentHTML(
+        "beforebegin",
+        `<h2 class="day" id="d${date}"><time datetime="${date}">${date} ${at.weekday}</time>`
+          + ` <span class="zone">${at.timeZoneName}</span></h2>`,
+      );
+    }
+  }
+  document.querySelector("#progress .daymarks").innerHTML = days.map(([date, text]) =>
+    `\n<a class="daymark" href="#d${date}"><span class="tick"></span><span class="text">${text}</span></a>`,
+  ).join("") + "\n";
+  /* The first and last day, or the one day when they are the same (the
+     Set drops the repeat), as render() writes the deck's range. */
+  document.querySelector(".deck .range").innerHTML = [...new Set([days[0][0], days.at(-1)[0]])]
+    .map((date) => `<time datetime="${date}">${date}</time>`).join(" – ");
+}
+for (const control of document.querySelectorAll("[data-omnia]"))
+  control.addEventListener("click", (event) => {
+    event.preventDefault();
+    const open = control.dataset.omnia === "open";
+    for (const details of document.querySelectorAll("details")) details.open = open;
+  });
+/* The reading-progress rail: the bar's height and each day mark's top
+   share one scale — percent of full scroll travel — so the bar's tip
+   touches a day's tick at the exact moment that day's header reaches the
+   top of the viewport. A header past the last reachable scroll position
+   can never get there; its mark pins to 100%, where the bar arrives at
+   the very bottom of the page. */
+const progress = document.getElementById("progress");
+const bar = progress.querySelector(".progress-bar");
+const marks = [...progress.querySelectorAll(".daymark")].map(
+  (mark) => [mark, document.getElementById(mark.hash.slice(1))],
+);
+let ticking = false;
+const sync = () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    const travel = Math.max(document.documentElement.scrollHeight - innerHeight, 1);
+    progress.classList.toggle("show", scrollY > 300);
+    bar.style.height = 100 * scrollY / travel + "%";
+    for (const [mark, header] of marks)
+      mark.style.top =
+        Math.min(100 * (header.getBoundingClientRect().top + scrollY) / travel, 100) + "%";
+    ticking = false;
+  });
+};
+addEventListener("scroll", sync, { passive: true });
+addEventListener("resize", sync);
+/* Opening or closing a disclosure reflows the whole page under the rail. */
+document.addEventListener("toggle", sync, true);
+sync();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 require_once('guessum_lib.php');
 
 # get user info
-$user = fb_get_user();
+$user = get_user();
 
 if ( $user ) {
 	$user_info = get_user_info($user);

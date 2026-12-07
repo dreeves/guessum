@@ -7,7 +7,7 @@ $leaders = get_leaders();
 
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"> 
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:fb="http://www.facebook.com/2008/fbml">
+<html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 	<script type="text/javascript" src="scripts/jquery-1.4.2.min.js"></script>
 	<link href="scripts/facebox/facebox.css" media="screen" rel="stylesheet" type="text/css"/>
@@ -17,24 +17,6 @@ $leaders = get_leaders();
 </head>
 <body>
 <script type="text/javascript">
-  window.fbAsyncInit = function() {
-    FB.init({
-      appId      : '<?php echo $fb_appid;?>',
-      xfbml      : true,
-      cookie: true,
-      version    : 'v2.9'
-    });
-    FB.AppEvents.logPageView();
-  };
-
-  (function(d, s, id){
-     var js, fjs = d.getElementsByTagName(s)[0];
-     if (d.getElementById(id)) {return;}
-     js = d.createElement(s); js.id = id;
-     js.src = "//connect.facebook.net/en_US/sdk.js";
-     fjs.parentNode.insertBefore(js, fjs);
-   }(document, 'script', 'facebook-jssdk'));
-
 	<?php if (isset($_GET['qout'])) { ?>
 		var msg = "<div id='popup'>Sorry, you've answered all our trivia questions!";
 		msg += "<br/>Please try back again later.</div>";
@@ -58,9 +40,10 @@ created in 2010 by
 <a href="https://github.com/skalinchuk/">Sergii Kalinchuk</a>
 for help resurrecting it in 2017)
 that helps you learn to make better predictions. 
-Log in via Facebook to start playing.
+Log in via Google to start playing.
 <div style="width:200px; margin:20px auto; text-align:center;">
-<fb:login-button v="2" size="medium" onlogin="window.location='question.php';">Start Playing</fb:login-button>
+<?php # $base_url, so the login starts on the host Google will send them back to ?>
+<div class="mybutton_wide" onclick="window.location='<?php print($base_url); ?>/login.php';">Start Playing</div>
 </div>
 <strong>How it works</strong>
 <p>You are paired with a randomly selected partner with whom you compete to answer a series of 10 trivia questions. 

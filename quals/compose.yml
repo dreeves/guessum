@@ -1,0 +1,42 @@
+# Throwaway environment for the quals (see run.sh): MySQL, holding ../schema.sql and
+# fixtures.sql, plus PHP's built-in web server serving the app at localhost:8000.
+# The repo is mounted read-only and the database lives in memory, so nothing persists.
+name: guessum-quals
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: guessum
+      MYSQL_USER: qualuser
+      MYSQL_PASSWORD: qualpass
+    tmpfs: /var/lib/mysql
+    volumes:
+      - ../schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./fixtures.sql:/docker-entrypoint-initdb.d/2-fixtures.sql:ro
+      - mysqld:/var/run/mysqld
+    healthcheck:
+      # over TCP, since MySQL only listens on its socket while loading the files above
+      test: mysqladmin ping --protocol=tcp -h 127.0.0.1
+      interval: 1s
+      retries: 120
+  web:
+    build:
+      context: .
+      args: [PHP_VERSION]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ..:/app:ro
+      - ./php.ini:/usr/local/etc/php/conf.d/quals.ini:ro
+      - mysqld:/var/run/mysqld
+    working_dir: /app
+    ports: ["8000:8000"]
+    command: php -S 0.0.0.0:8000 -t /app
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost:8000/css/guessum.css') === false ? 1 : 0);"]
+      interval: 1s
+      retries: 30
+volumes:
+  mysqld:

@@ -2,67 +2,68 @@
 
 require_once('config.php');
 require_once('bot.php');
-//require_once('facebook.php');
-require_once('facebook-sdk/autoload.php');
 
 session_start();
+
+# where Google sends users after they log in (see login.php); the Google OAuth client
+# must list it as an authorized redirect URI
+$google_redirect_uri = "$base_url/oauth2callback.php";
+
+# crash loudly, with message $msg, unless $cond holds
+function insist($cond, $msg)
+{
+	if (!$cond) { throw new Exception($msg); }
+}
 
 # connect to mysql database and return handle
 function db_connect()
 {
+  # STRINGIFY_FETCHES: PHP 8.1+ would otherwise fetch numbers as ints and floats, not the
+  # strings this code expects (e.g. levels "0.5" and "0.9" as array keys in calibration)
   $dbh = new PDO('mysql:host=localhost;dbname=guessum', $GLOBALS['db_user'], $GLOBALS['db_pass'],
 		array(PDO::ATTR_PERSISTENT => true,
-		  		PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => true,
 		  		PDO::ATTR_EMULATE_PREPARES => true,
+		  		PDO::ATTR_STRINGIFY_FETCHES => true,
 					PDO::ATTR_ERRMODE => PDO::ERRMODE_WARNING));
   return $dbh;
 }
 
-// connect to facebook and return handle
-function fb_connect()
+# the logged-in user's id (see login_user), or FALSE if nobody's logged in
+function get_user()
 {
-	$facebook = new Facebook\Facebook(['app_id' => $GLOBALS['fb_appid'], 'app_secret' =>$GLOBALS['fb_secret'], 'default_graph_version' => 'v2.5']);
-	return $facebook;
+	return $_SESSION['user'] ?? FALSE;
 }
 
-function fb_get_user()
+# Log in the Google user described by $info, which is what Google's userinfo endpoint
+# says about them, creating or updating their row in the users table. Their user id is
+# "google:" plus Google's permanent id for them ("sub"). Google accounts needn't have a
+# last name, in which case last_name is NULL.
+function login_user($info)
 {
-    $fb = fb_connect();
-    if(isset($_SESSION['fb_access_token'])) {
-          $response = $fb->get('/me?fields=id,name,first_name,last_name', $_SESSION['fb_access_token']);
-          $userNode = $response->getGraphUser();
-          return $userNode->getId();
-    }
-    $helper = $fb->getJavaScriptHelper();
-    try {
-      $accessToken = $helper->getAccessToken();
-    } catch(Facebook\Exceptions\FacebookResponseException $e) {
-      // When Graph returns an error
-      echo 'Graph returned an error: ' . $e->getMessage();
-      exit;
-    } catch(Facebook\Exceptions\FacebookSDKException $e) {
-      // When validation fails or other local issues
-      echo 'Facebook SDK returned an error: ' . $e->getMessage();
-      exit;
-    }
-    if (isset($accessToken)) {
-        $fb->setDefaultAccessToken((string) $accessToken);
-        $_SESSION['fb_access_token'] = (string) $accessToken;
-        try {
-          $response = $fb->get('/me?fields=id,name,first_name,last_name');
-          $userNode = $response->getGraphUser();
-        } catch(Facebook\Exceptions\FacebookResponseException $e) {
-          // When Graph returns an error
-          echo 'Graph returned an error: ' . $e->getMessage();
-          exit;
-        } catch(Facebook\Exceptions\FacebookSDKException $e) {
-          // When validation fails or other local issues
-          echo 'Facebook SDK returned an error: ' . $e->getMessage();
-          exit;
-        }
-        return $userNode->getId();
-    }
-    return false;
+	insist(isset($info['sub'], $info['given_name']), 'Userinfo lacks sub or given_name: ' . json_encode($info));
+	$user = "google:$info[sub]";
+	$last_name = $info['family_name'] ?? NULL;
+	$dbh = db_connect();
+	$sth = $dbh->prepare('INSERT INTO users SET id = ?, first_name = ?, last_name = ?, ip = ?
+		ON DUPLICATE KEY UPDATE first_name = ?, last_name = ?');
+	insist($sth->execute(array($user, $info['given_name'], $last_name, $_SERVER['REMOTE_ADDR'],
+		$info['given_name'], $last_name)), "Could not save user $user");
+	session_regenerate_id(TRUE);  # new session id, to thwart session fixation
+	$_SESSION['user'] = $user;
+}
+
+# Fetch $url and return its body, which must be JSON, decoded. $http holds options for
+# PHP's http stream wrapper (method, header, content, ...). HTTP error responses don't
+# throw: their bodies come back like any other, so callers can include them when they
+# insist on what a successful response contains.
+function fetch_json($url, $http)
+{
+	$http['ignore_errors'] = TRUE;
+	$body = file_get_contents($url, FALSE, stream_context_create(array('http' => $http)));
+	insist($body !== FALSE, "Could not fetch $url");
+	$json = json_decode($body, TRUE);
+	insist(is_array($json), "Not JSON from $url: $body");
+	return $json;
 }
 
 # generate a random string of the specified length
@@ -78,26 +79,14 @@ function rand_str($length)
   return $str;
 }
 
-# get user info; if user doesn't exisit, create an account
+# get user info (login_user created their account)
 function get_user_info($user)
 {
 	$dbh = db_connect();
 	$sth = $dbh->prepare('SELECT * FROM users WHERE id = ?');
 	$sth->execute(array($user));
-	if (!($user_info = $sth->fetch())) {
-		# get users name from FB
-        $fb = fb_connect();
-        $response = $fb->get('/me?fields=id,name,first_name,last_name', $_SESSION['fb_access_token']);
-        $graphUser = $response->getGraphUser();
-        $user_details['first_name'] = $graphUser->getFirstName();
-		$user_details['last_name'] = $graphUser->getLastName();
-
-		# insert user info into db
-		$sth = $dbh->prepare('INSERT INTO users SET id = ?, first_name = ?, last_name = ?, ip = ?');
-		$sth->execute(array($user, $user_details['first_name'], $user_details['last_name'], $_SERVER['REMOTE_ADDR']));
-		$user_info = array('id'=>$user, 'first_name'=>$user_details['first_name'],
-			'last_name'=>$user_details['last_name'], 'question_order'=>'');
-	}
+	$user_info = $sth->fetch();
+	insist($user_info, "No users row for $user");
 	return $user_info;
 }
 
@@ -110,11 +99,8 @@ function get_question_info($question_id)
 	$question_info = $sth->fetch();
 	# if celebrity, convert birthdate to age
 	if ($question_info && $question_info['category'] == 'celebrities') {
-		$birthdate = strptime($question_info['answer'],'%Y%m%d');
-		$today = getdate();
-		$age = $today['year'] - ($birthdate['tm_year'] + 1900);
-		if ($birthdate['tm_yday'] > $today['yday']) { $age -= 1; }
-		$question_info['answer'] = $age;
+		$birthdate = DateTime::createFromFormat('!Ymd', $question_info['answer']);
+		$question_info['answer'] = $birthdate->diff(new DateTime('today'))->y;
 	}
 
 	return $question_info;
@@ -124,7 +110,7 @@ function get_source($category) {
 	$dbh = db_connect();
 	$sth = $dbh->prepare('SELECT source FROM sources WHERE category = ?');
 	$sth->execute(array($category));
-	return $sth->fetch(PDO::FETCH_ASSOC);
+	return $sth->fetchColumn();
 }
 
 function get_response_info($response_id)
@@ -204,24 +190,27 @@ function my_number_format($num, $question_id=FALSE) {
 function get_leaders() {
 	$dbh = db_connect();
 
+	# first name and last initial, e.g. "Alice S.", or just "Bob" if last_name is NULL
+	$name_sql = "CONCAT_WS(' ', first_name, CONCAT(LEFT(last_name, 1), '.')) AS name";
+
 	# alltime leaders
-	$sth = $dbh->prepare('SELECT first_name, last_name, score FROM sessions,users 
-		WHERE sessions.user_id = users.id AND completed = 1 ORDER BY score DESC LIMIT 50');
+	$sth = $dbh->prepare("SELECT $name_sql, score FROM sessions,users
+		WHERE sessions.user_id = users.id AND completed = 1 ORDER BY score DESC LIMIT 50");
 	$sth->execute();
 	$alltime = array();
 	while ($row = $sth->fetch()) {
-		$name = strtolower($row['first_name'] . " " . $row['last_name'][0] . ".");
+		$name = strtolower($row['name']);
 		$alltime[] = array('name'=>$name, 'score'=>$row['score']);
 	}
 
 	# today's leaders
-	$sth = $dbh->prepare('SELECT first_name, last_name, score FROM sessions,users 
+	$sth = $dbh->prepare("SELECT $name_sql, score FROM sessions,users
 		WHERE sessions.user_id = users.id AND completed = 1 AND ts + INTERVAL 1 DAY >= NOW()
-		ORDER BY score DESC LIMIT 5');
+		ORDER BY score DESC LIMIT 5");
 	$sth->execute();
 	$today = array();
 	while ($row = $sth->fetch()) {
-		$name = strtolower($row['first_name'] . " " . $row['last_name'][0] . ".");
+		$name = strtolower($row['name']);
 		$today[] = array('name'=>$name, 'score'=>$row['score']);
 	}
 
@@ -254,7 +243,7 @@ function get_categories($user=FALSE, $prediction=FALSE) {
 	if ($user) {
 		$user_info = get_user_info($user);
 		$catstr = $prediction ? $user_info['pred_category_order'] : $user_info['category_order'];
-		$categories = explode(" ", $catstr);
+		$categories = explode(" ", (string)$catstr);
 	}
 
 	if (!$categories) {

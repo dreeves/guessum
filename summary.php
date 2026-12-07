@@ -9,7 +9,7 @@ if (!isset($_GET['id'])) {
 }
 
 # get user info
-if ( $user = fb_get_user() ) {
+if ( $user = get_user() ) {
 	$user_info = get_user_info($user);
 } else {
 	header("Location: $base_url");

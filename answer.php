@@ -8,7 +8,7 @@ if (!isset($_POST['matchup_id']) || !isset($_POST['lower_bound']) || !isset($_PO
 }
 
 # get user info
-if ( $user = fb_get_user() ) {
+if ( $user = get_user() ) {
 	$user_info = get_user_info($user);
 } else {
 	header("Location: $base_url");

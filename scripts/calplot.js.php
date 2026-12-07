@@ -11,7 +11,7 @@ if (!isset($_GET['id'])) {
 }
 
 # check user credentials
-if ( !($user = fb_get_user()) || $user != $_GET['id'] ) {
+if ( !($user = get_user()) || $user != $_GET['id'] ) {
 	print("window.location='$base_url';");
 	exit;
 }
