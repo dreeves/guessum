@@ -3,6 +3,10 @@
 -- statements, so running it on a live database fails instead of wiping it.
 -- Production's schema may have drifted since 2010.)
 
+-- latin1: MySQL 5's default charset, so what production's tables got when this ran in
+-- 2010 (names in users are utf8mb4 since migrations/2026-12-07-utf8mb4-names.sql)
+ALTER DATABASE CHARACTER SET latin1 COLLATE latin1_swedish_ci;
+
 CREATE TABLE users (
 	id VARCHAR(255) PRIMARY KEY,
 	first_name VARCHAR(255),

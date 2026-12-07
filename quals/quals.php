@@ -58,6 +58,8 @@ $alice = array('sub' => '100000000000000000001', 'given_name' => 'Alice', 'famil
 $bob = array('sub' => '100000000000000000002', 'given_name' => 'Bob');  # Google allows no last name
 $carol = array('sub' => '100000000000000000003', 'given_name' => 'Carol', 'family_name' => 'Jones');
 $nameless = array('sub' => '100000000000000000004');
+$lucja = array('sub' => '100000000000000000005', 'given_name' => 'Łucja', 'family_name' => '𠮷野');  # outside Latin-1; 𠮷 is 4 bytes of UTF-8
+$eve = array('sub' => '100000000000000000006', 'given_name' => '<b>Eve</b>');  # a name that looks like HTML
 
 # Log in to browser $b as the Google user with userinfo $info, via quals/fake_login.php
 # (which is oauth2callback.php minus the calls to Google)
@@ -90,6 +92,12 @@ function shows_question($r) {
 # it on, PHP shows the error, with HTTP 200.
 function crashed($r) {
 	return preg_match('/Fatal error(<\/b>)?: +Uncaught/', $r['body']) === 1;
+}
+
+# The names on the leaderboard of home page response $r, as HTML, minus their ranks
+function board_names($r) {
+	preg_match_all('/<td[^>]*align="left">\d+\. (.*?)<\/td>/s', $r['body'], $m);
+	return $m[1];
 }
 
 # What response $r was, briefly
@@ -301,6 +309,28 @@ qual($what, 'question.php sends her to index.php?qout=1', $r['status'] == 302 &&
 	"status $r[status], location $r[location]");
 qual($what, "...which pops up a message saying she's out of questions",
 	strpos($alice_b->req('index.php?qout=1')['body'], 'jQuery.facebox(msg)') !== FALSE, 'no popup');
+
+
+#### Names on the leaderboard
+
+login(new Browser(), $lucja);
+$row = user_row($lucja);
+qual('Log in as Łucja 𠮷野, whose names have characters outside Latin-1', 'She gets a users row with her names intact',
+	$row && $row['first_name'] === 'Łucja' && $row['last_name'] === '𠮷野',
+	json_encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+login(new Browser(), $eve);
+
+# Łucja and Eve each finish a session, as if they'd played one
+$sth = db_connect()->prepare('INSERT INTO sessions SET id = ?, user_id = ?, score = 400, question_num = 11, ts = NOW(), completed = 1');
+foreach (array($lucja, $eve) as $info) { $sth->execute(array("session-$info[sub]", "google:$info[sub]")); }
+
+$names = board_names((new Browser())->req(''));
+$what = 'Zoë Élan and Jörg Ölund (users from before 2017, in fixtures.sql), Łucja 𠮷野, and <b>Eve</b> each finish a session, then someone visits the home page';
+$resultata = 'leaderboard names: ' . implode(' | ', array_unique($names));
+qual($what, 'The leaderboard lists Zoë and Jörg, whose names production stores as UTF-8 bytes and as Latin-1 respectively, as "zoë é." and "jörg ö."',
+	in_array('zoë é.', $names, TRUE) && in_array('jörg ö.', $names, TRUE), $resultata);
+qual($what, '...Łucja as "łucja 𠮷."', in_array('łucja 𠮷.', $names, TRUE), $resultata);
+qual($what, '...and Eve as the text "<b>eve</b>", not as a bold "eve"', in_array('&lt;b&gt;eve&lt;/b&gt;', $names, TRUE), $resultata);
 
 
 #### Logged out

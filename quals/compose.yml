@@ -1,5 +1,7 @@
 # Throwaway environment for the quals (see run.sh): MySQL, holding ../schema.sql and
-# fixtures.sql, plus PHP's built-in web server serving the app at localhost:8000.
+# fixtures.sql, then migrated by ../migrations (so the migrations fix the fixtures' old
+# data as they do production's), plus PHP's built-in web server serving the app at
+# localhost:8000.
 # The repo is mounted read-only and the database lives in memory, so nothing persists.
 name: guessum-quals
 services:
@@ -14,6 +16,7 @@ services:
     volumes:
       - ../schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
       - ./fixtures.sql:/docker-entrypoint-initdb.d/2-fixtures.sql:ro
+      - ../migrations/2026-12-07-utf8mb4-names.sql:/docker-entrypoint-initdb.d/3-utf8mb4-names.sql:ro
       - mysqld:/var/run/mysqld
     healthcheck:
       # over TCP, since MySQL only listens on its socket while loading the files above

@@ -38,7 +38,7 @@ created in 2010 by
 <a href="http://dreev.es">Daniel Reeves</a>
 (with thanks to 
 <a href="https://github.com/skalinchuk/">Sergii Kalinchuk</a>
-for help resurrecting it in 2017)
+for help resurrecting it in 2017, and Claude for re-resurrecting in 2026)
 that helps you learn to make better predictions. 
 Log in via Google to start playing.
 <div style="width:200px; margin:20px auto; text-align:center;">
@@ -82,7 +82,7 @@ then they are too wide and you should narrow them.</p>
 	<table>
 		<?php for ($i = 0; $i < sizeof($leaders['today']); $i++) { ?>
 			<tr>
-				<td width="125px" align="left"><?php print($i+1 . ". " . $leaders['today'][$i]['name']); ?></td>
+				<td width="125px" align="left"><?php print($i+1 . ". " . htmlspecialchars($leaders['today'][$i]['name'])); ?></td>
 				<td width="75px" align="right"><?php print($leaders['today'][$i]['score']); ?></td>
 			</tr>
 		<?php } ?>
@@ -95,7 +95,7 @@ then they are too wide and you should narrow them.</p>
 		<table>
 			<?php for ($i = 0; $i < sizeof($leaders['alltime']); $i++) { ?>
 				<tr>
-					<td width="125px" align="left"><?php print($i+1 . ". " . $leaders['alltime'][$i]['name']); ?></td>
+					<td width="125px" align="left"><?php print($i+1 . ". " . htmlspecialchars($leaders['alltime'][$i]['name'])); ?></td>
 					<td width="75px" align="right"><?php print($leaders['alltime'][$i]['score']); ?></td>
 				</tr>
 			<?php } ?>

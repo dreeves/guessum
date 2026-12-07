@@ -19,8 +19,10 @@ function insist($cond, $msg)
 function db_connect()
 {
   # STRINGIFY_FETCHES: PHP 8.1+ would otherwise fetch numbers as ints and floats, not the
-  # strings this code expects (e.g. levels "0.5" and "0.9" as array keys in calibration)
-  $dbh = new PDO('mysql:host=localhost;dbname=guessum', $GLOBALS['db_user'], $GLOBALS['db_pass'],
+  # strings this code expects (e.g. levels "0.5" and "0.9" as array keys in calibration).
+  # charset: rather than the MySQL server's default, which went from latin1 (MySQL 5) to
+  # utf8mb4 (MySQL 8) and garbled names (see migrations/2026-12-07-utf8mb4-names.sql)
+  $dbh = new PDO('mysql:host=localhost;dbname=guessum;charset=utf8mb4', $GLOBALS['db_user'], $GLOBALS['db_pass'],
 		array(PDO::ATTR_PERSISTENT => true,
 		  		PDO::ATTR_EMULATE_PREPARES => true,
 		  		PDO::ATTR_STRINGIFY_FETCHES => true,
@@ -199,7 +201,7 @@ function get_leaders() {
 	$sth->execute();
 	$alltime = array();
 	while ($row = $sth->fetch()) {
-		$name = strtolower($row['name']);
+		$name = mb_strtolower($row['name'], 'UTF-8');
 		$alltime[] = array('name'=>$name, 'score'=>$row['score']);
 	}
 
@@ -210,7 +212,7 @@ function get_leaders() {
 	$sth->execute();
 	$today = array();
 	while ($row = $sth->fetch()) {
-		$name = strtolower($row['name']);
+		$name = mb_strtolower($row['name'], 'UTF-8');
 		$today[] = array('name'=>$name, 'score'=>$row['score']);
 	}
 
