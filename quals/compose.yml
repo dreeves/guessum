@@ -1,7 +1,7 @@
 # Throwaway environment for the quals (see run.sh): MySQL, holding ../schema.sql and
 # fixtures.sql, then migrated by ../migrations (so the migrations fix the fixtures' old
 # data as they do production's), plus PHP's built-in web server serving the app at
-# localhost:8000.
+# localhost:8000, plus headless Chromium.
 # The repo is mounted read-only and the database lives in memory, so nothing persists.
 name: guessum-quals
 services:
@@ -41,5 +41,18 @@ services:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost:8000/css/guessum.css') === false ? 1 : 0);"]
       interval: 1s
       retries: 30
+  # Headless Chromium for the quals (see chromium.php). It shares web's network, so it
+  # reaches the app at localhost:8000, and quals.php reaches it at localhost:9222, where
+  # socat starts a Chromium (with a fresh profile) per connection, whose DevTools pipe is
+  # the connection.
+  browser:
+    build:
+      context: .
+      dockerfile: browser.Dockerfile
+    depends_on:
+      web:
+        condition: service_healthy
+    network_mode: service:web
+    command: ["socat", "TCP-LISTEN:9222,fork,reuseaddr", "SYSTEM:exec chromium --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --hide-scrollbars --remote-debugging-pipe --user-data-dir=$$(mktemp -d),fdin=3,fdout=4"]
 volumes:
   mysqld:

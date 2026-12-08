@@ -39,9 +39,10 @@ body {
 
 #band2 {
 	height:20px;
+	line-height:20px;  /* as tall as the band inside its padding, centering the tagline top to bottom */
 	background-color: #1a4ca3;
 	margin-bottom: 30px;
-	padding: 3px;
+	padding: 3px 12px 3px 3px;  /* (12 pixels at the right, keeping the tagline off the band's end) */
 	color: white;
 	font-size: 12px;
 	text-align: right;

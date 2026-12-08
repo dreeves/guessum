@@ -163,7 +163,11 @@ function normalized_score($a1, $b1, $a2, $b2, $level, $answer)
 	$r2 = proper_score($a2, $b2, $level, $answer);
 
 	if ($r1 !== FALSE && $r2 !== FALSE) {
-		$s1 = round(100*$r2/($r1+$r2));
+		# player 1's points: player 2's share of their two losses ($r1 and $r2 negated), out of
+		# 100. Each loss gets a handicap of PHP_FLOAT_MIN, the tiniest float, which vanishes
+		# next to any actual loss but makes it a tie (50 points each), not 0/0, when both
+		# losses are 0, i.e., both intervals are exactly the answer.
+		$s1 = round(100*($r2 - PHP_FLOAT_MIN)/($r1 + $r2 - 2*PHP_FLOAT_MIN));
 		return $s1;
 	} else {
 		return FALSE;
@@ -188,35 +192,26 @@ function my_number_format($num, $question_id=FALSE) {
 	return $num;
 }
 
-# get list of alltime and recent high scorers
-function get_leaders() {
+# the top $limit finished sessions that ended in the past $seconds (by default, all of them,
+# ever), highest score first, each as the player's name (lowercase), the score, and the date
+# the session ended
+function get_leaders($limit = PHP_INT_MAX, $seconds = PHP_INT_MAX) {
 	$dbh = db_connect();
 
 	# first name and last initial, e.g. "Alice S.", or just "Bob" if last_name is NULL
 	$name_sql = "CONCAT_WS(' ', first_name, CONCAT(LEFT(last_name, 1), '.')) AS name";
 
-	# alltime leaders
-	$sth = $dbh->prepare("SELECT $name_sql, score FROM sessions,users
-		WHERE sessions.user_id = users.id AND completed = 1 ORDER BY score DESC LIMIT 50");
+	$sth = $dbh->prepare("SELECT $name_sql, score, DATE(ts) AS date FROM sessions,users
+		WHERE sessions.user_id = users.id AND completed = 1 AND TIMESTAMPDIFF(SECOND, ts, NOW()) <= ?
+		ORDER BY score DESC LIMIT ?");
+	$sth->bindValue(1, $seconds, PDO::PARAM_INT);
+	$sth->bindValue(2, $limit, PDO::PARAM_INT);
 	$sth->execute();
-	$alltime = array();
-	while ($row = $sth->fetch()) {
-		$name = mb_strtolower($row['name'], 'UTF-8');
-		$alltime[] = array('name'=>$name, 'score'=>$row['score']);
+	$leaders = array();
+	while ($row = $sth->fetch(PDO::FETCH_ASSOC)) {
+		$leaders[] = array('name'=>mb_strtolower($row['name'], 'UTF-8')) + $row;
 	}
-
-	# today's leaders
-	$sth = $dbh->prepare("SELECT $name_sql, score FROM sessions,users
-		WHERE sessions.user_id = users.id AND completed = 1 AND ts + INTERVAL 1 DAY >= NOW()
-		ORDER BY score DESC LIMIT 5");
-	$sth->execute();
-	$today = array();
-	while ($row = $sth->fetch()) {
-		$name = mb_strtolower($row['name'], 'UTF-8');
-		$today[] = array('name'=>$name, 'score'=>$row['score']);
-	}
-
-	return array('alltime'=>$alltime, 'today'=>$today);
+	return $leaders;
 }
 
 # compute the calibration for a given user using an exponentially weighted average

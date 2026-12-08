@@ -3,16 +3,24 @@
 require_once('guessum_lib.php');
 
 # get list of high scorers
-$leaders = get_leaders();
+$leaders = array('today' => get_leaders(5, 24*60*60), 'alltime' => get_leaders(50));
 
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"> 
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
-	<script type="text/javascript" src="scripts/jquery-1.4.2.min.js"></script>
 	<link href="scripts/facebox/facebox.css" media="screen" rel="stylesheet" type="text/css"/>
-	<script src="scripts/facebox/facebox.js" type="text/javascript"></script>
 	<link rel="stylesheet" type="text/css" href="css/guessum.css" />
+	<script type="text/javascript" src="scripts/jquery-1.4.2.min.js"></script>
+	<script src="scripts/facebox/facebox.js" type="text/javascript"></script>
+	<link rel="icon" href="favicon.ico" />
+	<?php # the link preview that sites like Slack and Facebook show for links to here ?>
+	<meta property="og:title" content="Guessum" />
+	<meta property="og:type" content="website" />
+	<meta property="og:description" content="know what you know" />
+	<meta property="og:image" content="<?php print($base_url); ?>/link-preview.png" />
+	<meta property="og:url" content="<?php print($base_url); ?>/" />
+	<meta name="twitter:card" content="summary_large_image" />
 	<title>Guessum</title>
 </head>
 <body>
@@ -91,7 +99,7 @@ then they are too wide and you should narrow them.</p>
 	
 	<?php if ($leaders['alltime']) { ?>
 		<br/>
-		<strong>All-Time High Scorers</strong>
+		<strong><a href="highscores.php">All-Time High Scorers</a></strong>
 		<table>
 			<?php for ($i = 0; $i < sizeof($leaders['alltime']); $i++) { ?>
 				<tr>

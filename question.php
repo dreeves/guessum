@@ -24,6 +24,9 @@ $coverage = calibration($user);
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
 <head>
+	<link rel="stylesheet" type="text/css" href="css/guessum.css" />
+	<link rel="stylesheet" type="text/css" href="css/auto.css" />
+	<link rel="stylesheet" type="text/css" href="css/jquery.countdown.css" />
 	<script type="text/javascript" src="scripts/jquery-1.4.2.min.js"></script>
 	<script language="javascript" type="text/javascript" src="scripts/jquery.flot.min.js"></script>
 	<script type="text/javascript" src="scripts/autoNumeric-1.4.3.js"></script>
@@ -32,9 +35,6 @@ $coverage = calibration($user);
 	<script type="text/javascript" src="scripts/guessum.js"></script>
 	<script language="javascript" type="text/javascript" src="scripts/calplot.js.php?id=<?php print($user); ?>"></script>
 	<script type="text/javascript" src="scripts/question.js.php?t=<?php print($matchup['timelimit']); ?>"></script>
-	<link rel="stylesheet" type="text/css" href="css/guessum.css" />
-	<link rel="stylesheet" type="text/css" href="css/auto.css" />
-	<link rel="stylesheet" type="text/css" href="css/jquery.countdown.css" />
 	<title>Guessum</title>
 </head>
 

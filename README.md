@@ -1,6 +1,5 @@
 # Guessum
 
-
 Hosted at https://guessum.yootl.es
 
 ## Deploying
@@ -12,7 +11,13 @@ Deply script: deploy.sh
 
 ## Possible next tasks
 
-* [HIG] See the full high score list, with dates
-* [LNK] Link preview and favicon and all that
-* [MOD] Font size and spacing and such to look less 2010
-* [DIZ] Fix the 0/0 bug when both player and opening pick zero-width intervals
+* Document the Winkler score.
+* Make sure redirects work with guessum.yootles.com
+
+## Changelog
+
+* 2026-12-07: Full high score list at /highscore.php
+* 2026-12-07: Fix the 0/0 bug when both player and opponent pick zero-width intervals
+* 2026-12-07: Link preview and favicon and all that
+* 2026-12-07: Some amount of mobile-friendliness maybe
+* 2026-12-07: Fix at least one spacing/alignment issue
