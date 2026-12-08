@@ -1,6 +1,7 @@
 # Guessum
 
 Hosted at https://guessum.yootl.es
+on DigitalOcean
 
 ## Deploying
 
@@ -11,8 +12,9 @@ Deply script: deploy.sh
 
 ## Possible next tasks
 
-* Document the Winkler score.
+* Document the Winkler score
 * Make sure redirects work with guessum.yootles.com
+* Kill the "Make the changes above on the server?" confirmation
 
 ## Changelog
 
@@ -21,3 +23,6 @@ Deply script: deploy.sh
 * 2026-12-07: Link preview and favicon and all that
 * 2026-12-07: Some amount of mobile-friendliness maybe
 * 2026-12-07: Fix at least one spacing/alignment issue
+* 2026-12-06: dreev and claude resurrect it
+* 2017 dreev and sergii k resurrect it
+* 2010 Original version
