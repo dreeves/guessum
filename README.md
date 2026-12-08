@@ -12,9 +12,10 @@ Deply script: deploy.sh
 
 ## Possible next tasks
 
-* Document the Winkler score
-* Make sure redirects work with guessum.yootles.com
-* Kill the "Make the changes above on the server?" confirmation
+1. Make it mobile-friendly for real
+2. Make sure redirects work with guessum.yootles.com
+3. Kill the "Make the changes above on the server?" confirmation
+4. Document the Winkler score
 
 ## Changelog
 

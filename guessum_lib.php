@@ -22,11 +22,12 @@ function db_connect()
   # strings this code expects (e.g. levels "0.5" and "0.9" as array keys in calibration).
   # charset: rather than the MySQL server's default, which went from latin1 (MySQL 5) to
   # utf8mb4 (MySQL 8) and garbled names (see migrations/2026-12-07-utf8mb4-names.sql)
-  $dbh = new PDO('mysql:host=localhost;dbname=guessum;charset=utf8mb4', $GLOBALS['db_user'], $GLOBALS['db_pass'],
-		array(PDO::ATTR_PERSISTENT => true,
-		  		PDO::ATTR_EMULATE_PREPARES => true,
-		  		PDO::ATTR_STRINGIFY_FETCHES => true,
-					PDO::ATTR_ERRMODE => PDO::ERRMODE_WARNING));
+  $dbh = new PDO('mysql:host=localhost;dbname=guessum;charset=utf8mb4', 
+                 $GLOBALS['db_user'], $GLOBALS['db_pass'],
+		         array(PDO::ATTR_PERSISTENT => true,
+                       PDO::ATTR_EMULATE_PREPARES => true,
+                       PDO::ATTR_STRINGIFY_FETCHES => true,
+                       PDO::ATTR_ERRMODE => PDO::ERRMODE_WARNING));
   return $dbh;
 }
 
